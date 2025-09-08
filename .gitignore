@@ -1,0 +1,129 @@
+let kawai;
+let ground;
+let gravity = 0.8;
+let jumpPower = -15;
+let isGameOver = false;
+let platforms = [];
+
+function setup() {
+  createCanvas(600, 400);
+  kawai = new Player();
+  ground = height - 30;
+
+  // プラットフォーム（ジャンプ台）をいくつか設置
+  platforms.push(new Platform(200, 300, 100, 20));
+  platforms.push(new Platform(400, 250, 100, 20));
+}
+
+function draw() {
+  background(135, 206, 250);
+
+  if (isGameOver) {
+    textSize(32);
+    fill(255, 0, 0);
+    textAlign(CENTER);
+    text('ゲームオーバー！', width / 2, height / 2);
+    return;
+  }
+
+  // 地面
+  fill(34, 139, 34);
+  rect(0, ground, width, height - ground);
+
+  kawai.update();
+  kawai.display();
+
+  for (let platform of platforms) {
+    platform.display();
+  }
+}
+
+function keyPressed() {
+  if (key === ' ' || keyCode === UP_ARROW) {
+    kawai.jump();
+  }
+}
+
+class Player {
+  constructor() {
+    this.x = 50;
+    this.y = 0;
+    this.w = 30;
+    this.h = 30;
+    this.vx = 0;
+    this.vy = 0;
+    this.onGround = false;
+  }
+
+  update() {
+    // 左右移動
+    if (keyIsDown(LEFT_ARROW)) {
+      this.vx = -5;
+    } else if (keyIsDown(RIGHT_ARROW)) {
+      this.vx = 5;
+    } else {
+      this.vx = 0;
+    }
+
+    this.vy += gravity;
+    this.x += this.vx;
+    this.y += this.vy;
+
+    // 地面との当たり判定
+    if (this.y + this.h >= ground) {
+      this.y = ground - this.h;
+      this.vy = 0;
+      this.onGround = true;
+    } else {
+      this.onGround = false;
+    }
+
+    // プラットフォームとの当たり判定
+    for (let platform of platforms) {
+      if (
+        this.x + this.w > platform.x &&
+        this.x < platform.x + platform.w &&
+        this.y + this.h <= platform.y &&
+        this.y + this.h + this.vy >= platform.y
+      ) {
+        this.y = platform.y - this.h;
+        this.vy = 0;
+        this.onGround = true;
+      }
+    }
+
+    // 画面外に落ちたらゲームオーバー
+    if (this.y > height) {
+      isGameOver = true;
+    }
+  }
+
+  jump() {
+    if (this.onGround) {
+      this.vy = jumpPower;
+      this.onGround = false;
+    }
+  }
+
+  display() {
+    fill(255, 100, 100);
+    rect(this.x, this.y, this.w, this.h);
+    fill(0);
+    textSize(12);
+    text("川井", this.x + 4, this.y + 20);
+  }
+}
+
+class Platform {
+  constructor(x, y, w, h) {
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = h;
+  }
+
+  display() {
+    fill(160, 82, 45);
+    rect(this.x, this.y, this.w, this.h);
+  }
+}
